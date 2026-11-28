@@ -8,9 +8,17 @@ import 'package:rihl/widgets/custom_button.dart';
 import 'package:rihl/widgets/language_toggle_button.dart';
 import 'package:rihl/widgets/step_indicator.dart';
 import 'package:rihl/core/app_routes.dart';
+import 'package:rihl/features/trips/services/trip_api.dart';
 
-class TripReviewScreen extends StatelessWidget {
+class TripReviewScreen extends StatefulWidget {
   const TripReviewScreen({super.key});
+
+  @override
+  State<TripReviewScreen> createState() => _TripReviewScreenState();
+}
+
+class _TripReviewScreenState extends State<TripReviewScreen> {
+  bool _isPublishing = false;
 
   String _optionLabel(
     BuildContext context,
@@ -178,13 +186,37 @@ class TripReviewScreen extends StatelessWidget {
 
               const SizedBox(height: AppSizes.sectionSpacing),
 
-              CustomButton(
+               CustomButton(
                 label: strings.publishTrip,
                 icon: Icons.check_circle_outline,
-                onPressed: () {
-                  // Temporary simulation for UI testing only.
-                  Navigator.of(context)
-                      .pushNamed(AppRoutes.tripSuccess, arguments: details);
+                isLoading: _isPublishing,
+                onPressed: () async {
+                  setState(() => _isPublishing = true);
+
+                  try {
+                    await TripApi.publish(details);
+                    if (!context.mounted) return;
+
+                    Navigator.of(context).pushNamed(
+                      AppRoutes.tripSuccess,
+                      arguments: details,
+                    );
+                  } catch (error) {
+                    debugPrint('Publish trip failed: $error');
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Could not publish trip. Please try again.',
+                        ),
+                      ),
+                    );
+                  } finally {
+                    if (mounted) {
+                      setState(() => _isPublishing = false);
+                    }
+                  }
                 },
               ),
 
