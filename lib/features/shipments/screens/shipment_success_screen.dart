@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:rihl/core/app_formatters.dart';
 import 'package:rihl/core/app_routes.dart';
@@ -28,7 +29,9 @@ class ShipmentSuccessScreen extends StatelessWidget {
     String value,
   ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSizes.fieldSpacing / 2),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSizes.fieldSpacing / 2,
+      ),
       child: Row(
         children: [
           Icon(icon, color: Theme.of(context).colorScheme.primary),
@@ -53,7 +56,9 @@ class ShipmentSuccessScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final arguments = ModalRoute.of(context)?.settings.arguments;
 
-    if (arguments is! ShipmentDetails) {
+    if (arguments is! Map ||
+        arguments['details'] is! ShipmentDetails ||
+        arguments['shipmentId'] == null) {
       return Scaffold(
         appBar: AppBar(title: Text(strings.shipmentDetails)),
         body: Padding(
@@ -73,7 +78,8 @@ class ShipmentSuccessScreen extends StatelessWidget {
       );
     }
 
-    final details = arguments;
+    final details = arguments['details'] as ShipmentDetails;
+    final shipmentId = arguments['shipmentId'].toString();
 
     return Scaffold(
       appBar: AppBar(
@@ -87,6 +93,7 @@ class ShipmentSuccessScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: AppSizes.sectionSpacing),
+
               Center(
                 child: Icon(
                   Icons.check_circle_outline,
@@ -94,7 +101,9 @@ class ShipmentSuccessScreen extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
               ),
+
               const SizedBox(height: AppSizes.sectionSpacing),
+
               Text(
                 strings.shipmentSubmitted,
                 textAlign: TextAlign.center,
@@ -103,18 +112,31 @@ class ShipmentSuccessScreen extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: AppSizes.fieldSpacing),
+
               Text(
                 strings.shipmentSubmittedMessage,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
+
               const SizedBox(height: AppSizes.sectionSpacing),
+
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSizes.screenPadding),
                   child: Column(
                     children: [
+                      _summaryItem(
+                        context,
+                        Icons.confirmation_number_outlined,
+                        'Shipment ID',
+                        shipmentId,
+                      ),
+
+                      const Divider(),
+
                       _summaryItem(
                         context,
                         Icons.location_on_outlined,
@@ -125,6 +147,7 @@ class ShipmentSuccessScreen extends StatelessWidget {
                           details.origin,
                         ),
                       ),
+
                       _summaryItem(
                         context,
                         Icons.flag_outlined,
@@ -135,13 +158,16 @@ class ShipmentSuccessScreen extends StatelessWidget {
                           details.destination,
                         ),
                       ),
+
                       const Divider(),
+
                       _summaryItem(
                         context,
                         Icons.calendar_today_outlined,
                         strings.deliveryDate,
                         AppFormatters.date(details.deliveryDate),
                       ),
+
                       _summaryItem(
                         context,
                         Icons.inventory_2_outlined,
@@ -152,6 +178,7 @@ class ShipmentSuccessScreen extends StatelessWidget {
                           details.cargoType,
                         ),
                       ),
+
                       _summaryItem(
                         context,
                         Icons.scale_outlined,
@@ -162,7 +189,9 @@ class ShipmentSuccessScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
               const SizedBox(height: AppSizes.sectionSpacing),
+
               CustomButton(
                 label: strings.sendAnotherShipment,
                 icon: Icons.add,
@@ -173,7 +202,9 @@ class ShipmentSuccessScreen extends StatelessWidget {
                   );
                 },
               ),
+
               const SizedBox(height: AppSizes.fieldSpacing),
+
               CustomButton(
                 label: strings.backToHome,
                 icon: Icons.home_outlined,
