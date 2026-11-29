@@ -141,3 +141,28 @@ def create_shipment(
         "shipment_id": shipment.shipment_id,
         "status": shipment.status,
     }
+
+
+@app.get("/shipments/{shipment_id}")
+def get_shipment(
+    shipment_id: int,
+    db: Session = Depends(get_db)
+):
+    shipment = ShipmentRepository(db).get(shipment_id)
+
+    if shipment is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Shipment not found"
+        )
+
+    return {
+        "shipment_id": shipment.shipment_id,
+        "origin": shipment.origin,
+        "destination": shipment.destination,
+        "cargo_type": shipment.cargo_type,
+        "weight_kg": shipment.weight_kg,
+        "temperature": shipment.temperature,
+        "delivery_date": shipment.delivery_date,
+        "status": shipment.status,
+    }
