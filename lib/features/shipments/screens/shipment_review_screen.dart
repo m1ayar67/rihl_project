@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:rihl/core/app_formatters.dart';
 import 'package:rihl/core/app_routes.dart';
 import 'package:rihl/core/constants.dart';
 import 'package:rihl/features/shipments/models/shipment_details.dart';
+import 'package:rihl/features/shipments/services/shipment_api.dart';
 import 'package:rihl/l10n/app_strings.dart';
 import 'package:rihl/models/localized_option.dart';
 import 'package:rihl/widgets/custom_button.dart';
@@ -10,10 +12,16 @@ import 'package:rihl/widgets/language_toggle_button.dart';
 import 'package:rihl/widgets/step_indicator.dart';
 
 /// Step 3 of 3 of the shipment flow: review everything before sending.
-///
-/// Receives the complete [ShipmentDetails] as the route argument.
-class ShipmentReviewScreen extends StatelessWidget {
+class ShipmentReviewScreen extends StatefulWidget {
   const ShipmentReviewScreen({super.key});
+
+  @override
+  State<ShipmentReviewScreen> createState() =>
+      _ShipmentReviewScreenState();
+}
+
+class _ShipmentReviewScreenState extends State<ShipmentReviewScreen> {
+  bool _isSubmitting = false;
 
   String _optionLabel(
     BuildContext context,
@@ -31,7 +39,9 @@ class ShipmentReviewScreen extends StatelessWidget {
     IconData icon,
   ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSizes.fieldSpacing / 2),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSizes.fieldSpacing / 2,
+      ),
       child: Row(
         children: [
           Icon(icon, color: Theme.of(context).colorScheme.primary),
@@ -56,7 +66,11 @@ class ShipmentReviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _section(BuildContext context, String title, List<Widget> children) {
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<Widget> children,
+  ) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSizes.screenPadding),
@@ -77,6 +91,46 @@ class ShipmentReviewScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _submitShipment(ShipmentDetails details) async {
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final result = await ShipmentApi.create(details);
+
+      final shipmentId = result['shipment_id'];
+
+      if (shipmentId == null) {
+        throw Exception('Server did not return shipment ID');
+      }
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.shipmentSuccess,
+        arguments: {
+          'details': details,
+          'shipmentId': shipmentId,
+        },
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit shipment: $error'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -118,11 +172,16 @@ class ShipmentReviewScreen extends StatelessWidget {
                 label: strings.reviewShipment,
               ),
               const SizedBox(height: AppSizes.sectionSpacing),
+
               _section(context, strings.shipmentDetails, [
                 _reviewItem(
                   context,
                   strings.originCity,
-                  _optionLabel(context, AppConstants.cities, details.origin),
+                  _optionLabel(
+                    context,
+                    AppConstants.cities,
+                    details.origin,
+                  ),
                   Icons.location_on_outlined,
                 ),
                 _reviewItem(
@@ -142,7 +201,9 @@ class ShipmentReviewScreen extends StatelessWidget {
                   Icons.calendar_today_outlined,
                 ),
               ]),
+
               const SizedBox(height: AppSizes.fieldSpacing),
+
               _section(context, strings.cargoDetails, [
                 _reviewItem(
                   context,
@@ -171,22 +232,26 @@ class ShipmentReviewScreen extends StatelessWidget {
                   Icons.scale_outlined,
                 ),
               ]),
+
               const SizedBox(height: AppSizes.sectionSpacing),
+
               CustomButton(
                 label: strings.submitShipment,
                 icon: Icons.check_circle_outline,
-                onPressed: () {
-                  // Temporary simulation for UI testing only. The real
-                  // submission (backend call) replaces this later.
-                  Navigator.of(context)
-                      .pushNamed(AppRoutes.shipmentSuccess, arguments: details);
-                },
+                isLoading: _isSubmitting,
+                onPressed: _isSubmitting
+                    ? null
+                    : () => _submitShipment(details),
               ),
+
               const SizedBox(height: AppSizes.fieldSpacing),
+
               CustomButton(
                 label: strings.back,
                 variant: CustomButtonVariant.secondary,
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
               ),
             ],
           ),
