@@ -60,4 +60,8 @@ const Map<String, String> stringsEn = {
   'shipmentSubmitted': 'Shipment submitted successfully',
   'shipmentSubmittedMessage': 'Your shipment request has been received.',
   'sendAnotherShipment': 'Send another shipment',
+  'shipmentSubmitFailed': 'Could not submit shipment. Please try again.',
+  'serverUnreachable': 'Could not connect to the server. Check your connection and try again.',
+  'retry': 'Retry',
+  'tripPublishFailed': 'Could not publish trip. Please try again.',
 };

@@ -12,6 +12,8 @@ void main() {
 
   testWidgets('app starts on the role selection screen', (tester) async {
     await tester.pumpWidget(const RihlApp());
+    // Let the splash screen finish and open the role selection screen.
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
     expect(find.text('Choose your user type to continue'), findsWidgets);
@@ -21,6 +23,8 @@ void main() {
 
   testWidgets('language toggle switches to Arabic and RTL', (tester) async {
     await tester.pumpWidget(const RihlApp());
+    // Let the splash screen finish and open the role selection screen.
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('العربية'));

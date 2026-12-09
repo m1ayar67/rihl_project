@@ -100,12 +100,7 @@ class _ShipmentReviewScreenState extends State<ShipmentReviewScreen> {
 
     try {
       final result = await ShipmentApi.create(details);
-
       final shipmentId = result['shipment_id'];
-
-      if (shipmentId == null) {
-        throw Exception('Server did not return shipment ID');
-      }
 
       if (!mounted) return;
 
@@ -117,13 +112,27 @@ class _ShipmentReviewScreenState extends State<ShipmentReviewScreen> {
         },
       );
     } catch (error) {
+      // Keep the technical details in the console only.
+      debugPrint('Submit shipment failed: $error');
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to submit shipment: $error'),
-        ),
-      );
+      final strings = AppStrings.of(context);
+      final message = error is ShipmentSubmitException &&
+              error.error == ShipmentSubmitError.connection
+          ? strings.serverUnreachable
+          : strings.shipmentSubmitFailed;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: SnackBarAction(
+              label: strings.retry,
+              onPressed: () => _submitShipment(details),
+            ),
+          ),
+        );
     } finally {
       if (mounted) {
         setState(() {
