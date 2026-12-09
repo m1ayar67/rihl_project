@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:rihl/core/app_locale.dart';
 import 'package:rihl/core/app_theme.dart';
+import 'package:rihl/features/shipments/services/shipment_api.dart';
 import 'package:rihl/main.dart';
 
 /// Opens the app and enters the shipment flow as a shipper.
@@ -13,6 +18,8 @@ Future<void> openShipmentFlow(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(const RihlApp());
+  // Let the splash screen finish and open the role selection screen.
+  await tester.pump(const Duration(seconds: 3));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Shipper'));
   await tester.pumpAndSettle();
@@ -148,6 +155,15 @@ void main() {
     testWidgets('submitting shows the success screen, then back to home', (
       tester,
     ) async {
+      // Fake backend: accept the shipment (tests cannot reach a real server).
+      ShipmentApi.client = MockClient(
+        (request) async => http.Response(
+          jsonEncode({'shipment_id': 1, 'status': 'pending_assignment'}),
+          201,
+        ),
+      );
+      addTearDown(() => ShipmentApi.client = null);
+
       await openShipmentFlow(tester);
       await completeStepOne(tester);
       await completeStepTwo(tester);
@@ -159,6 +175,33 @@ void main() {
       await tester.tap(find.text('Back to home'));
       await tester.pumpAndSettle();
       expect(find.text('Choose your user type to continue'), findsWidgets);
+    });
+
+    testWidgets('backend offline shows a clear message and stays on review', (
+      tester,
+    ) async {
+      // Fake backend that cannot be reached (same as the server being off).
+      ShipmentApi.client = MockClient(
+        (request) async => throw http.ClientException('Connection refused'),
+      );
+      addTearDown(() => ShipmentApi.client = null);
+
+      await openShipmentFlow(tester);
+      await completeStepOne(tester);
+      await completeStepTwo(tester);
+
+      await tester.tap(find.text('Submit shipment'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Could not connect to the server. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('ClientException'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Submit shipment'), findsOneWidget);
     });
 
     testWidgets('Back on the review screen returns to step 2', (tester) async {

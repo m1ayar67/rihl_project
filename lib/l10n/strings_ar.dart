@@ -60,4 +60,8 @@ const Map<String, String> stringsAr = {
   'shipmentSubmitted': 'تم إرسال الشحنة بنجاح',
   'shipmentSubmittedMessage': 'تم استلام طلب الشحنة.',
   'sendAnotherShipment': 'إرسال شحنة أخرى',
+  'shipmentSubmitFailed': 'تعذّر إرسال الشحنة. حاول مرة أخرى.',
+  'serverUnreachable': 'تعذّر الاتصال بالخادم. تحقّق من اتصالك وحاول مرة أخرى.',
+  'retry': 'إعادة المحاولة',
+  'tripPublishFailed': 'تعذّر نشر الرحلة. حاول مرة أخرى.',
 };

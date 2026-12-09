@@ -109,6 +109,10 @@ class AppStrings {
   String get shipmentSubmitted => _t('shipmentSubmitted');
   String get shipmentSubmittedMessage => _t('shipmentSubmittedMessage');
   String get sendAnotherShipment => _t('sendAnotherShipment');
+  String get shipmentSubmitFailed => _t('shipmentSubmitFailed');
+  String get serverUnreachable => _t('serverUnreachable');
+  String get retry => _t('retry');
+  String get tripPublishFailed => _t('tripPublishFailed');
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

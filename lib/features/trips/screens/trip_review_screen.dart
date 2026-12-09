@@ -20,6 +20,46 @@ class TripReviewScreen extends StatefulWidget {
 class _TripReviewScreenState extends State<TripReviewScreen> {
   bool _isPublishing = false;
 
+  Future<void> _publishTrip(TripDetails details) async {
+    setState(() => _isPublishing = true);
+
+    try {
+      await TripApi.publish(details);
+      if (!mounted) return;
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.tripSuccess,
+        arguments: details,
+      );
+    } catch (error) {
+      // Keep the technical details in the console only.
+      debugPrint('Publish trip failed: $error');
+      if (!mounted) return;
+
+      final strings = AppStrings.of(context);
+      final message = error is TripPublishException &&
+              error.error == TripPublishError.connection
+          ? strings.serverUnreachable
+          : strings.tripPublishFailed;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: SnackBarAction(
+              label: strings.retry,
+              onPressed: () => _publishTrip(details),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _isPublishing = false);
+      }
+    }
+  }
+
   String _optionLabel(
     BuildContext context,
     List<LocalizedOption> options,
@@ -190,34 +230,7 @@ class _TripReviewScreenState extends State<TripReviewScreen> {
                 label: strings.publishTrip,
                 icon: Icons.check_circle_outline,
                 isLoading: _isPublishing,
-                onPressed: () async {
-                  setState(() => _isPublishing = true);
-
-                  try {
-                    await TripApi.publish(details);
-                    if (!context.mounted) return;
-
-                    Navigator.of(context).pushNamed(
-                      AppRoutes.tripSuccess,
-                      arguments: details,
-                    );
-                  } catch (error) {
-                    debugPrint('Publish trip failed: $error');
-                    if (!context.mounted) return;
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Could not publish trip. Please try again.',
-                        ),
-                      ),
-                    );
-                  } finally {
-                    if (mounted) {
-                      setState(() => _isPublishing = false);
-                    }
-                  }
-                },
+                onPressed: _isPublishing ? null : () => _publishTrip(details),
               ),
 
               const SizedBox(height: AppSizes.fieldSpacing),
